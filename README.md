@@ -372,6 +372,18 @@ The exhaustive simulation confirms that rounding significantly reduces the quant
 
 The 490-sample SoC experiment and the 1024-code standalone experiment use different input distributions and are reported separately.
 
+### 5.5 Simulation Evidence
+
+The following screenshots provide terminal evidence of the DAC experiments.
+
+**Recorded SoC simulation comparison (490 matched samples):**
+
+![DAC SoC Comparison](images/DAC_SoC_Comparison.png)
+
+**Exhaustive 6-bit rounding simulation (all 1024 input codes):**
+
+![DAC Exhaustive Rounding](images/DAC_Exhaustive_Rounding.png)
+
 ## 6. Conclusion
 
 This experiment demonstrated how DAC resolution and quantization method affect analog output accuracy.
