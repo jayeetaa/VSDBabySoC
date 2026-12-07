@@ -201,7 +201,7 @@ The following waveforms show the simulated behaviour of the DAC configurations.
 
 **Parameterised DAC comparison: 10-bit, 8-bit and 6-bit**
 
-![Parameterised DAC waveform](images/dac_parameterized_waveform.png)
+<img width="1055" height="651" alt="Screenshot 2026-12-07 162439" src="https://github.com/user-attachments/assets/f24bb492-e0a8-42a1-b7b0-b07595079d79" />
 
 ### 4.5 Error Analysis
 
