@@ -109,6 +109,7 @@ The Verilog, TL-Verilog, testbench and Python comparison source files are includ
 | `src/module/avsddac.v` | 10-bit DAC implementation used by the SoC |
 | `src/module/avsddac_8bit.v` | Standalone 8-bit DAC implementation |
 | `src/module/avsddac_6bit.v` | 6-bit DAC implementation |
+| `src/module/avsddac_6bit_round.v` | Standalone rounded 6-bit DAC implementation |
 | `backup/original/avsddac.v` | Original 10-bit DAC implementation |
 | `src/module/vsdbabysoc.v` | SoC wrapper used in the experiment |
 | `src/module/vsdbabysoc_10bit_backup.v` | 10-bit SoC wrapper backup |
@@ -117,6 +118,7 @@ The Verilog, TL-Verilog, testbench and Python comparison source files are includ
 | `verification/dac_param_tb.v` | Comparative testbench for the parameterised DAC |
 | `verification/dac_8bit_tb.v` | 8-bit DAC testbench |
 | `verification/dac_6bit_tb.v` | 6-bit DAC testbench |
+| `verification/dac_6bit_round_tb.v` | Exhaustive 1024-code rounding testbench |
 | `verification/compare_dac.py` | Python RMS error comparison script |
 
 Supporting RTL, PLL, library and required project files are included in `src/`.
@@ -259,6 +261,10 @@ The simulation evidence and supporting files are available in the `verification/
 - `verification/dac_param_tb.v`
 - `verification/dac_8bit_tb.v`
 - `verification/dac_6bit_tb.v`
+- `verification/dac_6bit_round_tb.v`
+- `verification/dac_6bit_round.csv`
+- `verification/dac_6bit_round.vcd`
+- `src/module/avsddac_6bit_round.v`
 - `verification/compare_dac.py`
 - `verification/dac_6bit.gtkw`
 
@@ -268,30 +274,117 @@ The full SoC pre-synthesis simulation includes REF, CLK, reset, RV_TO_DAC[9:0] a
 
 ## 5. Measured Results and Analysis
 
-The original DAC output comparison was performed using 490 matched simulation samples.
+Two separate experiments were performed. The first used recorded SoC simulation samples. The second used an exhaustive sweep of all 1024 possible 10-bit input codes with a standalone rounding testbench.
+
+### 5.1 Recorded SoC Simulation: 490 Samples
+
+The original 6-bit and 10-bit DAC outputs were compared using 490 matched simulation samples.
 
 | Measurement | 8-bit vs 10-bit | 6-bit vs 10-bit |
 |---|---:|---:|
 | RMS output difference | 4.8893 mV | 22.7805 mV |
 | Maximum absolute difference | 9.6774 mV | 48.3871 mV |
 
-The measured RMS difference between the 6-bit and 10-bit DAC outputs was approximately 22.7805 mV.
+For the 6-bit comparison, the mean signed error was -8.116242 mV and the RMS error was 22.780515 mV.
 
-The theoretical 6-bit RMS quantization error was calculated as 15.1211 mV using LSB/sqrt(12).
+The recorded CPU sequence contained only 45 unique input codes. These codes were not uniformly distributed across the 10-bit input range. Therefore, this measurement represents the actual recorded program activity, not an exhaustive DAC input sweep.
 
-These values represent different quantities. The theoretical formula estimates RMS quantization error relative to an ideal signal and assumes a uniformly distributed quantization error. The measured result compares two actual DAC outputs.
+The existing 6-bit implementation selects `D[9:4]` and divides the selected code by 63. This is not identical to mathematically scaling the input to the nearest 6-bit code. The difference in scaling also contributes to the measured error.
 
-The input codes were not uniformly distributed, and the lower-resolution implementation used truncation by discarding LSBs rather than rounding. These factors help explain why the measured result differs from the ideal theoretical prediction.
+### 5.2 Quantitative Comparison of Quantization Methods
+
+To investigate truncation and rounding separately, three methods were evaluated against the ideal 10-bit output for every input code from 0 to 1023.
+
+The methods were:
+
+- **Existing bit-slicing:** `q = D >> 4`
+- **Scaled floor truncation:** `q = floor(D * 63 / 1023)`
+- **Scaled rounding:** `q = floor(D * 63 / 1023 + 0.5)`
+
+The output voltage for each 6-bit code was calculated using:
+
+\[
+V_{out}=3.3\frac{q}{63}
+\]
+
+The exhaustive comparison produced the following results.
+
+| Method | Mean signed error | RMS error | Maximum absolute error |
+|---|---:|---:|---:|
+| Existing bit-slicing | approximately 0 mV | 20.553030 mV | 48.387097 mV |
+| Scaled floor truncation | -26.088170 mV | 30.160896 mV | 52.227343 mV |
+| Scaled rounding | approximately 0 mV | 15.113628 mV | 26.113671 mV |
+
+The scaled floor method produces a negative error because the quantized output is always less than or equal to the ideal output. Its measured mean error is close to the theoretical value of negative half an LSB.
+
+Rounding selects the nearest 6-bit output level. Its positive and negative errors are approximately balanced, giving a mean error close to zero.
+
+### 5.3 Theoretical and Measured RMS Error
+
+For a 6-bit DAC with a 0 V to 3.3 V reference range:
+
+\[
+LSB=\frac{3.3}{2^6-1}
+=\frac{3.3}{63}
+=52.380952\text{ mV}
+\]
+
+For an ideal uniformly distributed rounding error:
+
+\[
+E_{RMS}=\frac{LSB}{\sqrt{12}}
+\]
+
+\[
+E_{RMS}=\frac{52.380952}{\sqrt{12}}
+=15.121078\text{ mV}
+\]
+
+The measured RMS error from the exhaustive rounded-DAC simulation was 15.113628 mV. This closely matches the theoretical prediction.
+
+For floor truncation, the error is one-sided. Its idealized RMS prediction is:
+
+\[
+E_{RMS}\approx\frac{LSB}{\sqrt{3}}
+=30.242157\text{ mV}
+\]
+
+The measured exhaustive-sweep RMS for scaled floor truncation was 30.160896 mV.
+
+The results show why the `LSB/sqrt(12)` formula should not automatically be applied to a truncating DAC. It describes a zero-mean, uniformly distributed quantization error, which is a better model for rounding than for floor truncation.
+
+### 5.4 Rounding Simulation
+
+A separate Verilog module, `avsddac_6bit_round.v`, was created without modifying the main 10-bit SoC DAC.
+
+The testbench swept all 1024 possible input codes and recorded the ideal voltage, rounded output voltage, and error in a CSV file.
+
+| Measurement | Rounded 6-bit DAC |
+|---|---:|
+| Number of input codes | 1024 |
+| Mean signed error | approximately 0 mV |
+| RMS error | 15.113628 mV |
+| Standard deviation | 15.113628 mV |
+| Maximum absolute error | 26.113671 mV |
+| Positive / negative / zero errors | 510 / 510 / 4 |
+
+The exhaustive simulation confirms that rounding significantly reduces the quantization error compared with scaled floor truncation.
+
+The 490-sample SoC experiment and the 1024-code standalone experiment use different input distributions and are reported separately.
 
 ## 6. Conclusion
 
-The experiment demonstrated how DAC resolution affects analog output accuracy. The 10-bit DAC provided finer voltage steps than the 8-bit and 6-bit configurations.
+This experiment demonstrated how DAC resolution and quantization method affect analog output accuracy.
 
-The measured RMS output differences were approximately 4.8893 mV for 8-bit versus 10-bit and 22.7805 mV for 6-bit versus 10-bit.
+The 10-bit DAC provides finer voltage steps than the 8-bit and 6-bit DAC configurations. In the recorded SoC simulation, the measured RMS difference between the 6-bit and 10-bit outputs was 22.780515 mV over 490 matched samples.
 
-The measured values differed from the ideal theoretical prediction because the measured comparison and theoretical quantization error represent different quantities. Input-code distribution and LSB truncation also affect the results.
+A separate exhaustive comparison of all 1024 input codes showed that scaled floor truncation produces a negative mean error and an RMS error of 30.160896 mV. Rounding reduced the RMS error to 15.113628 mV, closely matching the theoretical prediction of 15.121078 mV.
 
-The parameterised DAC implementation further demonstrated how a single Verilog module can support multiple DAC resolutions through a configurable width parameter.
+The experiment also demonstrated that the input-code distribution matters when interpreting measured error. A short CPU-generated sequence containing only 45 unique codes should not be treated as a uniform input sweep.
+
+The parameterised DAC implementation demonstrated configurable DAC resolution, while the additional rounding implementation demonstrated how rounding can improve quantization accuracy.
+
+The full SoC pre-synthesis simulation was completed. The standalone rounding experiment was also completed using Icarus Verilog. Post-synthesis simulation and physical-design verification have not been completed.
 
 ## 7. Learning Outcomes
 
@@ -299,6 +392,7 @@ Through this experiment, I gained practical understanding of:
 
 - Digital-to-analog conversion and DAC resolution.
 - MSB selection and LSB truncation.
+- Quantization error comparison using truncation and rounding.
 - Voltage scaling and quantization error.
 - Parameterised Verilog design.
 - Theoretical prediction versus simulation-based analysis.

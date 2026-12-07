@@ -84,8 +84,8 @@ def read_vcd(filename):
     return samples
 
 
-s6 = read_vcd("dac_6bit.vcd")
-s10 = read_vcd("dac_10bit.vcd")
+s6 = read_vcd("verification/dac_6bit.vcd")
+s10 = read_vcd("verification/dac_10bit.vcd")
 
 print("6-bit samples:", len(s6))
 print("10-bit samples:", len(s10))
