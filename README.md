@@ -275,13 +275,7 @@ Input-code distribution and the use of truncation, which discards the least sign
 
 ## 6. Conclusion
 
-The experiment demonstrated how DAC resolution affects analog output accuracy. The 10-bit DAC provided finer voltage steps than the 8-bit and 6-bit configurations.
-
-The measured RMS output difference between the 6-bit and 10-bit DAC outputs was approximately 22.7805 mV, while the theoretical 6-bit RMS quantization error was 15.1211 mV.
-
-The measured result differed from the ideal theoretical prediction because the measured comparison and theoretical quantization error represent different quantities. Input-code distribution and LSB truncation can also affect the results.
-
-The parameterised DAC implementation further demonstrated how a single Verilog module can support multiple DAC resolutions through a configurable width parameter.
+This experiment demonstrated the effect of DAC resolution on analog output accuracy using 10-bit, 8-bit and 6-bit configurations in VSDBabySoC. The theoretical RMS quantization errors were calculated before simulation, and the modified DAC implementations were verified using Icarus Verilog and GTKWave. The measured RMS output difference between the 6-bit and 10-bit DACs was 22.7805 mV, compared with the theoretical 6-bit RMS quantization error of 15.1211 mV. The difference arises because the theoretical calculation assumes an ideal quantization-error distribution, whereas the simulation compares actual outputs using LSB truncation and the applied input samples. The parameterised Verilog implementation also demonstrated how different DAC resolutions can be supported using a configurable WIDTH parameter.
 
 ## 7. Learning Outcomes
 
