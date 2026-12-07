@@ -12,6 +12,7 @@ In this experiment, the original 10-bit DAC was studied and compared with modifi
 A parameterised Verilog DAC was also developed to support all three resolutions using a configurable `WIDTH` parameter.
 
 The work includes handwritten theoretical predictions, Verilog modifications, simulation using Icarus Verilog, waveform analysis using GTKWave, and Python-based output error comparison.
+<img width="1536" height="1024" alt="DAC Resolution_ Truncating LSBs" src="https://github.com/user-attachments/assets/736a3aaf-389c-4082-ae22-0fa48abeed23" />
 
 ## Objectives
 
