@@ -20,10 +20,10 @@ module dac_6bit_round_tb;
     );
 
     initial begin
-        $dumpfile("verification/dac_6bit_round.vcd");
+        $dumpfile("DAC_Resolution_Study/dac_6bit_round.vcd");
         $dumpvars(0, dac_6bit_round_tb);
 
-        fd = $fopen("verification/dac_6bit_round.csv", "w");
+        fd = $fopen("DAC_Resolution_Study/dac_6bit_round.csv", "w");
         $fdisplay(fd, "code,ideal_V,rounded_V,error_V");
 
         VREFL = 0.0;

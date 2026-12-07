@@ -35,7 +35,7 @@ The original 10-bit digital input is supplied to three DAC configurations:
 
 The outputs are compared to understand how reducing DAC resolution affects the analog voltage.
 
-![Hand-drawn DAC block diagram](images/block_diagram.jpeg)
+![Hand-drawn DAC block diagram](DAC_Resolution_Study/block_diagram.jpeg)
 
 ## 2. Handwritten Predictions, Calculations and Step 4
 
@@ -51,7 +51,7 @@ The calculations include:
 
 The reference voltage range used was 0 V to 3.3 V.
 
-![Handwritten theoretical predictions and calculations](images/step_3.jpeg)
+![Handwritten theoretical predictions and calculations](DAC_Resolution_Study/step_3.jpeg)
 
 ### 2.2 Handwritten Step 4 Solution
 
@@ -59,7 +59,7 @@ The measured error between the 6-bit and 10-bit DAC outputs was compared with th
 
 The analysis considers why the measured result differs from the ideal theoretical prediction, including input-code distribution and truncation of the least significant bits.
 
-![Handwritten Step 4 analysis and solution](images/step_4.jpeg)
+![Handwritten Step 4 analysis and solution](DAC_Resolution_Study/step_4.jpeg)
 
 ## 3. DAC Resolution and Implementation
 
@@ -81,7 +81,7 @@ The DAC conversion scaling is adjusted according to the maximum digital code for
 
 ### 3.1 Parameterised DAC Implementation
 
-A parameterised DAC module was developed in `src/module/avsddac_param.v`.
+A parameterised DAC module was developed in `DAC_Resolution_Study/avsddac_param.v`.
 
 The module uses the parameter `WIDTH` to configure the input resolution and calculate the maximum digital code:
 
@@ -105,21 +105,21 @@ The Verilog, TL-Verilog, testbench and Python comparison source files are includ
 
 | Source file | Purpose |
 |---|---|
-| `src/module/avsddac_param.v` | Parameterised DAC supporting 10-bit, 8-bit and 6-bit configurations |
+| `DAC_Resolution_Study/avsddac_param.v` | Parameterised DAC supporting 10-bit, 8-bit and 6-bit configurations |
 | `src/module/avsddac.v` | 10-bit DAC implementation used by the SoC |
-| `src/module/avsddac_8bit.v` | Standalone 8-bit DAC implementation |
-| `src/module/avsddac_6bit.v` | 6-bit DAC implementation |
-| `src/module/avsddac_6bit_round.v` | Standalone rounded 6-bit DAC implementation |
-| `backup/original/avsddac.v` | Original 10-bit DAC implementation |
+| `DAC_Resolution_Study/avsddac_8bit.v` | Standalone 8-bit DAC implementation |
+| `DAC_Resolution_Study/avsddac_6bit.v` | 6-bit DAC implementation |
+| `DAC_Resolution_Study/avsddac_6bit_round.v` | Standalone rounded 6-bit DAC implementation |
+| `DAC_Resolution_Study/original_avsddac.v` | Original 10-bit DAC implementation |
 | `src/module/vsdbabysoc.v` | SoC wrapper used in the experiment |
 | `src/module/vsdbabysoc_10bit_backup.v` | 10-bit SoC wrapper backup |
 | `src/module/rvmyth.tlv` | RVMYTH TL-Verilog source |
 | `src/module/testbench.v` | Main simulation testbench |
-| `verification/dac_param_tb.v` | Comparative testbench for the parameterised DAC |
-| `verification/dac_8bit_tb.v` | 8-bit DAC testbench |
-| `verification/dac_6bit_tb.v` | 6-bit DAC testbench |
-| `verification/dac_6bit_round_tb.v` | Exhaustive 1024-code rounding testbench |
-| `verification/compare_dac.py` | Python RMS error comparison script |
+| `DAC_Resolution_Study/dac_param_tb.v` | Comparative testbench for the parameterised DAC |
+| `DAC_Resolution_Study/dac_8bit_tb.v` | 8-bit DAC testbench |
+| `DAC_Resolution_Study/dac_6bit_tb.v` | 6-bit DAC testbench |
+| `DAC_Resolution_Study/dac_6bit_round_tb.v` | Exhaustive 1024-code rounding testbench |
+| `DAC_Resolution_Study/compare_dac.py` | Python RMS error comparison script |
 
 Supporting RTL, PLL, library and required project files are included in `src/`.
 
@@ -149,41 +149,30 @@ Supporting RTL, PLL, library and required project files are included in `src/`.
 
 ### 4.3 Simulation Commands
 
-Run the original standalone simulations from the `verification` directory.
+Run all DAC-specific commands below from the repository root.
 
 **8-bit DAC:**
-
-```bash
-iverilog -g2012 -s dac_8bit_tb -o dac_8bit_test.out ../src/module/avsddac_8bit.v dac_8bit_tb.v
-vvp dac_8bit_test.out
-```
+`iverilog -g2012 -s dac_8bit_tb -o DAC_Resolution_Study/dac_8bit_test.out DAC_Resolution_Study/avsddac_8bit.v DAC_Resolution_Study/dac_8bit_tb.v`
+`vvp DAC_Resolution_Study/dac_8bit_test.out`
 
 **6-bit DAC:**
+`iverilog -g2012 -s dac_6bit_tb -o DAC_Resolution_Study/dac_6bit_test.out DAC_Resolution_Study/avsddac_6bit.v DAC_Resolution_Study/dac_6bit_tb.v`
+`vvp DAC_Resolution_Study/dac_6bit_test.out`
 
-```bash
-iverilog -g2012 -s dac_6bit_tb -o dac_6bit_test.out ../src/module/avsddac_6bit.v dac_6bit_tb.v
-vvp dac_6bit_test.out
-```
+**Python comparison of recorded SoC samples:**
+`python3 DAC_Resolution_Study/compare_dac.py`
 
-**Python output comparison:**
+**Parameterized DAC comparison:**
+`iverilog -g2012 -s dac_param_tb -o DAC_Resolution_Study/dac_param_test.out DAC_Resolution_Study/avsddac_param.v DAC_Resolution_Study/dac_param_tb.v`
+`vvp DAC_Resolution_Study/dac_param_test.out`
+`gtkwave DAC_Resolution_Study/dac_param.vcd`
 
-```bash
-python3 compare_dac.py
-```
+**Exhaustive 6-bit rounding simulation:**
+`iverilog -g2012 -s dac_6bit_round_tb -o DAC_Resolution_Study/dac_6bit_round_test.out DAC_Resolution_Study/avsddac_6bit_round.v DAC_Resolution_Study/dac_6bit_round_tb.v`
+`vvp DAC_Resolution_Study/dac_6bit_round_test.out`
+`gtkwave DAC_Resolution_Study/dac_6bit_round.vcd`
 
-**Parameterised DAC comparison:**
-
-Run these commands from the repository root:
-
-```bash
-iverilog -g2012 -s dac_param_tb -o verification/dac_param_test.out src/module/avsddac_param.v verification/dac_param_tb.v
-
-vvp verification/dac_param_test.out
-
-gtkwave verification/dac_param.vcd
-```
-
-Simulation output can also be saved using `tee` for documentation and debugging.
+All DAC-specific simulation outputs are stored in `DAC_Resolution_Study/`.
 
 **Full SoC pre-synthesis simulation:**
 
@@ -206,19 +195,19 @@ The following waveforms show the simulated behaviour of the DAC configurations.
 
 **10-bit DAC**
 
-![10-bit DAC waveform](images/dac_10bit_waveform.png)
+![10-bit DAC waveform](DAC_Resolution_Study/dac_10bit_waveform.png)
 
 **8-bit DAC**
 
-![8-bit DAC waveform](images/dac_8bit_waveform.png)
+![8-bit DAC waveform](DAC_Resolution_Study/dac_8bit_waveform.png)
 
 **6-bit DAC**
 
-![6-bit DAC waveform](images/dac_6bit_waveform.png)
+![6-bit DAC waveform](DAC_Resolution_Study/dac_6bit_waveform.png)
 
 **Parameterised DAC comparison: 10-bit, 8-bit and 6-bit**
 
-![Parameterized DAC comparison waveform](images/dac_parameterized_waveform.png)
+![Parameterized DAC comparison waveform](DAC_Resolution_Study/dac_parameterized_waveform.png)
 
 ### 4.5 Error Analysis
 
@@ -226,11 +215,11 @@ The Python comparison script calculates the output differences between the lower
 
 **8-bit error analysis**
 
-![8-bit error analysis](images/dac_8bit_error_analysis.png)
+![8-bit error analysis](DAC_Resolution_Study/dac_8bit_error_analysis.png)
 
 **DAC error comparison**
 
-![DAC error comparison](images/dac_error_analysis.png)
+![DAC error comparison](DAC_Resolution_Study/dac_error_analysis.png)
 
 ### 4.6 Parameterised DAC Simulation Results
 
@@ -249,24 +238,24 @@ The results demonstrate that all three configurations reach the same full-scale 
 
 ### 4.7 Simulation Files and Logs
 
-The simulation evidence and supporting files are available in the `verification/` directory.
+All DAC-specific simulation evidence, testbenches, analysis scripts and supporting files are grouped in the `DAC_Resolution_Study/` directory.
 
-- `verification/dac_param.vcd`
-- `verification/dac_10bit.vcd`
-- `verification/dac_8bit.vcd`
-- `verification/dac_6bit.vcd`
-- `verification/dac_8bit_simulation.log`
-- `verification/dac_6bit_simulation.log`
-- `verification/dac_comparison.log`
-- `verification/dac_param_tb.v`
-- `verification/dac_8bit_tb.v`
-- `verification/dac_6bit_tb.v`
-- `verification/dac_6bit_round_tb.v`
-- `verification/dac_6bit_round.csv`
-- `verification/dac_6bit_round.vcd`
-- `src/module/avsddac_6bit_round.v`
-- `verification/compare_dac.py`
-- `verification/dac_6bit.gtkw`
+- `DAC_Resolution_Study/dac_param.vcd`
+- `DAC_Resolution_Study/dac_10bit.vcd`
+- `DAC_Resolution_Study/dac_8bit.vcd`
+- `DAC_Resolution_Study/dac_6bit.vcd`
+- `DAC_Resolution_Study/dac_8bit_simulation.log`
+- `DAC_Resolution_Study/dac_6bit_simulation.log`
+- `DAC_Resolution_Study/dac_comparison.log`
+- `DAC_Resolution_Study/dac_param_tb.v`
+- `DAC_Resolution_Study/dac_8bit_tb.v`
+- `DAC_Resolution_Study/dac_6bit_tb.v`
+- `DAC_Resolution_Study/dac_6bit_round_tb.v`
+- `DAC_Resolution_Study/dac_6bit_round.csv`
+- `DAC_Resolution_Study/dac_6bit_round.vcd`
+- `DAC_Resolution_Study/avsddac_6bit_round.v`
+- `DAC_Resolution_Study/compare_dac.py`
+- `DAC_Resolution_Study/dac_6bit.gtkw`
 
 VCD files can be opened using GTKWave to inspect the recorded simulation signals.
 
@@ -378,11 +367,11 @@ The following screenshots provide terminal evidence of the DAC experiments.
 
 **Recorded SoC simulation comparison (490 matched samples):**
 
-![DAC SoC Comparison](images/DAC_SoC_Comparison.png)
+![DAC SoC Comparison](DAC_Resolution_Study/DAC_SoC_Comparison.png)
 
 **Exhaustive 6-bit rounding simulation (all 1024 input codes):**
 
-![DAC Exhaustive Rounding](images/DAC_Exhaustive_Rounding.png)
+![DAC Exhaustive Rounding](DAC_Resolution_Study/DAC_Exhaustive_Rounding.png)
 
 ## 6. Conclusion
 

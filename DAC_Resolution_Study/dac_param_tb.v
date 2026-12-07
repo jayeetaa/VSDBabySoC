@@ -35,7 +35,7 @@ module dac_param_tb;
     );
 
     initial begin
-        $dumpfile("verification/dac_param.vcd");
+        $dumpfile("DAC_Resolution_Study/dac_param.vcd");
         $dumpvars(0, dac_param_tb);
 
         VREFL = 0.0;
