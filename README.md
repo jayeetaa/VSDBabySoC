@@ -1,4 +1,3 @@
-
 # DAC Resolution Study: 10-bit vs 8-bit vs 6-bit
 
 ## Project Overview
@@ -12,7 +11,8 @@ In this experiment, the original 10-bit DAC was studied and compared with modifi
 A parameterised Verilog DAC was also developed to support all three resolutions using a configurable `WIDTH` parameter.
 
 The work includes handwritten theoretical predictions, Verilog modifications, simulation using Icarus Verilog, waveform analysis using GTKWave, and Python-based output error comparison.
-<img width="1536" height="1024" alt="DAC Resolution_ Truncating LSBs" src="https://github.com/user-attachments/assets/736a3aaf-389c-4082-ae22-0fa48abeed23" />
+
+![Illustration of DAC resolution and LSB truncation](https://github.com/user-attachments/assets/736a3aaf-389c-4082-ae22-0fa48abeed23)
 
 ## Objectives
 
@@ -37,7 +37,7 @@ The original 10-bit digital input is supplied to three DAC configurations:
 
 The outputs are compared to understand how reducing DAC resolution affects the analog voltage.
 
-<img width="1116" height="1600" alt="block diagram" src="https://github.com/user-attachments/assets/acd4600a-da32-4200-9137-07d357aa6915" />
+![Hand-drawn DAC block diagram](images/block_diagram.jpeg)
 
 ## 2. Handwritten Predictions, Calculations and Step 4
 
@@ -108,7 +108,8 @@ The Verilog, TL-Verilog, testbench and Python comparison source files are includ
 | Source file | Purpose |
 |---|---|
 | `src/module/avsddac_param.v` | Parameterised DAC supporting 10-bit, 8-bit and 6-bit configurations |
-| `src/module/avsddac.v` | 8-bit DAC implementation |
+| `src/module/avsddac.v` | 10-bit DAC implementation used by the SoC |
+| `src/module/avsddac_8bit.v` | Standalone 8-bit DAC implementation |
 | `src/module/avsddac_6bit.v` | 6-bit DAC implementation |
 | `backup/original/avsddac.v` | Original 10-bit DAC implementation |
 | `src/module/vsdbabysoc.v` | SoC wrapper used in the experiment |
@@ -153,7 +154,7 @@ Run the original standalone simulations from the `verification` directory.
 **8-bit DAC:**
 
 ```bash
-iverilog -g2012 -s dac_8bit_tb -o dac_8bit_test.out ../src/module/avsddac.v dac_8bit_tb.v
+iverilog -g2012 -s dac_8bit_tb -o dac_8bit_test.out ../src/module/avsddac_8bit.v dac_8bit_tb.v
 vvp dac_8bit_test.out
 ```
 
@@ -184,6 +185,21 @@ gtkwave verification/dac_param.vcd
 
 Simulation output can also be saved using `tee` for documentation and debugging.
 
+**Full SoC pre-synthesis simulation:**
+
+Run from the repository root. Generated TL-Verilog files must already exist in `output/compiled_tlv/`.
+
+```bash
+mkdir -p output/pre_synth_sim
+iverilog -g2012 -o output/pre_synth_sim/pre_synth_sim.out -DPRE_SYNTH_SIM src/module/testbench.v -I src/include -I src/module -I output/compiled_tlv
+cd output/pre_synth_sim
+./pre_synth_sim.out
+```
+
+The full SoC pre-synthesis simulation completed successfully on 7 December 2026 using the 10-bit DAC and the `RV_TO_DAC[9:0]` connection. It generated `pre_synth_sim.vcd` in `output/pre_synth_sim/`.
+
+This verifies the pre-synthesis simulation flow only. Post-synthesis simulation and physical-design verification have not been completed.
+
 ### 4.4 Simulation Waveforms
 
 The following waveforms show the simulated behaviour of the DAC configurations.
@@ -202,7 +218,7 @@ The following waveforms show the simulated behaviour of the DAC configurations.
 
 **Parameterised DAC comparison: 10-bit, 8-bit and 6-bit**
 
-<img width="1055" height="651" alt="Screenshot 2026-12-07 162439" src="https://github.com/user-attachments/assets/f24bb492-e0a8-42a1-b7b0-b07595079d79" />
+![Parameterized DAC comparison waveform](images/dac_parameterized_waveform.png)
 
 ### 4.5 Error Analysis
 
@@ -256,26 +272,28 @@ The full SoC pre-synthesis simulation includes REF, CLK, reset, RV_TO_DAC[9:0] a
 
 The original DAC output comparison was performed using 490 matched simulation samples.
 
-| Measurement | 6-bit vs 10-bit |
-|---|---:|
-| RMS output difference | 22.7805 mV |
-| Maximum absolute difference | 48.3871 mV |
+| Measurement | 8-bit vs 10-bit | 6-bit vs 10-bit |
+|---|---:|---:|
+| RMS output difference | 4.8893 mV | 22.7805 mV |
+| Maximum absolute difference | 9.6774 mV | 48.3871 mV |
 
-The measured RMS difference between the 6-bit and 10-bit DAC outputs was approximately **22.7805 mV**.
+The measured RMS difference between the 6-bit and 10-bit DAC outputs was approximately 22.7805 mV.
 
-The theoretical 6-bit RMS quantization error was calculated as **15.1211 mV**, using:
-
-\[
-\text{RMS Quantization Error} = \frac{\text{LSB}}{\sqrt{12}}
-\]
+The theoretical 6-bit RMS quantization error was calculated as 15.1211 mV using LSB/sqrt(12).
 
 These values represent different quantities. The theoretical formula estimates RMS quantization error relative to an ideal signal and assumes a uniformly distributed quantization error. The measured result compares two actual DAC outputs.
 
-Input-code distribution and the use of truncation, which discards the least significant bits rather than rounding, can affect the measured error. These factors help explain why the measured result may differ from the ideal theoretical prediction.
+The input codes were not uniformly distributed, and the lower-resolution implementation used truncation by discarding LSBs rather than rounding. These factors help explain why the measured result differs from the ideal theoretical prediction.
 
 ## 6. Conclusion
 
-This experiment demonstrated the effect of DAC resolution on analog output accuracy using 10-bit, 8-bit and 6-bit configurations in VSDBabySoC. The theoretical RMS quantization errors were calculated before simulation, and the modified DAC implementations were verified using Icarus Verilog and GTKWave. The measured RMS output difference between the 6-bit and 10-bit DACs was 22.7805 mV, compared with the theoretical 6-bit RMS quantization error of 15.1211 mV. The difference arises because the theoretical calculation assumes an ideal quantization-error distribution, whereas the simulation compares actual outputs using LSB truncation and the applied input samples. The parameterised Verilog implementation also demonstrated how different DAC resolutions can be supported using a configurable WIDTH parameter.
+The experiment demonstrated how DAC resolution affects analog output accuracy. The 10-bit DAC provided finer voltage steps than the 8-bit and 6-bit configurations.
+
+The measured RMS output differences were approximately 4.8893 mV for 8-bit versus 10-bit and 22.7805 mV for 6-bit versus 10-bit.
+
+The measured values differed from the ideal theoretical prediction because the measured comparison and theoretical quantization error represent different quantities. Input-code distribution and LSB truncation also affect the results.
+
+The parameterised DAC implementation further demonstrated how a single Verilog module can support multiple DAC resolutions through a configurable width parameter.
 
 ## 7. Learning Outcomes
 

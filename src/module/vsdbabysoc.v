@@ -31,7 +31,7 @@ module vsdbabysoc (
 
    avsddac dac (
       .OUT(OUT),
-      .D(RV_TO_DAC[9:2]),
+      .D(RV_TO_DAC[9:0]),
       .VREFL(VREFL),
       .VREFH(VREFH)
    );

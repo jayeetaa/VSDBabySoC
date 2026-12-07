@@ -1,2 +1,5 @@
 .DS_Store
 output/
+
+# Generated Icarus Verilog simulation executables
+verification/*_test.out
