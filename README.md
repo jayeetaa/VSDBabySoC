@@ -255,26 +255,30 @@ The full SoC pre-synthesis simulation includes REF, CLK, reset, RV_TO_DAC[9:0] a
 
 The original DAC output comparison was performed using 490 matched simulation samples.
 
-| Measurement | 8-bit vs 10-bit | 6-bit vs 10-bit |
-|---|---:|---:|
-| RMS output difference | 4.8893 mV | 22.7805 mV |
-| Maximum absolute difference | 9.6774 mV | 48.3871 mV |
+| Measurement | 6-bit vs 10-bit |
+|---|---:|
+| RMS output difference | 22.7805 mV |
+| Maximum absolute difference | 48.3871 mV |
 
-The measured RMS difference between the 6-bit and 10-bit DAC outputs was approximately 22.7805 mV.
+The measured RMS difference between the 6-bit and 10-bit DAC outputs was approximately **22.7805 mV**.
 
-The theoretical 6-bit RMS quantization error was calculated as 15.1211 mV using LSB/sqrt(12).
+The theoretical 6-bit RMS quantization error was calculated as **15.1211 mV**, using:
+
+\[
+\text{RMS Quantization Error} = \frac{\text{LSB}}{\sqrt{12}}
+\]
 
 These values represent different quantities. The theoretical formula estimates RMS quantization error relative to an ideal signal and assumes a uniformly distributed quantization error. The measured result compares two actual DAC outputs.
 
-The input codes were not uniformly distributed, and the lower-resolution implementation used truncation by discarding LSBs rather than rounding. These factors help explain why the measured result differs from the ideal theoretical prediction.
+Input-code distribution and the use of truncation, which discards the least significant bits rather than rounding, can affect the measured error. These factors help explain why the measured result may differ from the ideal theoretical prediction.
 
 ## 6. Conclusion
 
 The experiment demonstrated how DAC resolution affects analog output accuracy. The 10-bit DAC provided finer voltage steps than the 8-bit and 6-bit configurations.
 
-The measured RMS output differences were approximately 4.8893 mV for 8-bit versus 10-bit and 22.7805 mV for 6-bit versus 10-bit.
+The measured RMS output difference between the 6-bit and 10-bit DAC outputs was approximately 22.7805 mV, while the theoretical 6-bit RMS quantization error was 15.1211 mV.
 
-The measured values differed from the ideal theoretical prediction because the measured comparison and theoretical quantization error represent different quantities. Input-code distribution and LSB truncation also affect the results.
+The measured result differed from the ideal theoretical prediction because the measured comparison and theoretical quantization error represent different quantities. Input-code distribution and LSB truncation can also affect the results.
 
 The parameterised DAC implementation further demonstrated how a single Verilog module can support multiple DAC resolutions through a configurable width parameter.
 
