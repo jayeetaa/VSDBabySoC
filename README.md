@@ -12,8 +12,6 @@ A parameterised Verilog DAC was also developed to support all three resolutions 
 
 The work includes handwritten theoretical predictions, Verilog modifications, simulation using Icarus Verilog, waveform analysis using GTKWave, and Python-based output error comparison.
 
-![Illustration of DAC resolution and LSB truncation](https://github.com/user-attachments/assets/736a3aaf-389c-4082-ae22-0fa48abeed23)
-
 ## Objectives
 
 - Understand the working principle of a Digital-to-Analog Converter.
