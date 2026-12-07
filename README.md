@@ -36,7 +36,7 @@ The original 10-bit digital input is supplied to three DAC configurations:
 
 The outputs are compared to understand how reducing DAC resolution affects the analog voltage.
 
-![Hand-drawn DAC block diagram](images/additional_screenshot.png)
+<img width="1116" height="1600" alt="block diagram" src="https://github.com/user-attachments/assets/acd4600a-da32-4200-9137-07d357aa6915" />
 
 ## 2. Handwritten Predictions, Calculations and Step 4
 
