@@ -1,12 +1,16 @@
 6-bit samples: 490
 10-bit samples: 490
 
-Actual 6-bit vs 10-bit comparison
-----------------------------------
-Number of samples: 490
-RMS error: 0.02278051540175579 V
-Maximum absolute error: 0.04838709677419355 V
+Actual 6-bit vs 10-bit SoC comparison
+--------------------------------------
+Number of matched samples: 490
+Unique input codes: 45
+Mean signed error: -8.116241888460504 mV
 RMS error: 22.78051540175579 mV
-Maximum error: 48.387096774193544 mV
+Maximum absolute error: 48.387096774193544 mV
+Positive / negative / zero errors: 148 / 336 / 6
 
-Theoretical 6-bit LSB/sqrt(12): 0.015121078478775913 V
+Note:
+These are recorded SoC samples, not a uniform exhaustive
+sweep of all 1024 input codes. Therefore, LSB/sqrt(12)
+is not used as a direct prediction for this dataset.

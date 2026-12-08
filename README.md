@@ -119,7 +119,8 @@ The Verilog, TL-Verilog, testbench and Python comparison source files are includ
 | `DAC_Resolution_Study/dac_8bit_tb.v` | 8-bit DAC testbench |
 | `DAC_Resolution_Study/dac_6bit_tb.v` | 6-bit DAC testbench |
 | `DAC_Resolution_Study/dac_6bit_round_tb.v` | Exhaustive 1024-code rounding testbench |
-| `DAC_Resolution_Study/compare_dac.py` | Python RMS error comparison script |
+| `DAC_Resolution_Study/compare_dac.py` | Recorded SoC VCD comparison: mean, RMS and maximum error |
+| `DAC_Resolution_Study/error_decomposition.py` | Exhaustive 1024-code quantization and scaling error analysis |
 
 Supporting RTL, PLL, library and required project files are included in `src/`.
 
@@ -261,6 +262,7 @@ All DAC-specific simulation evidence, testbenches, analysis scripts and supporti
 - `DAC_Resolution_Study/dac_6bit_round.vcd`
 - `DAC_Resolution_Study/avsddac_6bit_round.v`
 - `DAC_Resolution_Study/compare_dac.py`
+- `DAC_Resolution_Study/error_decomposition.py`
 - `DAC_Resolution_Study/dac_6bit.gtkw`
 
 VCD files can be opened using GTKWave to inspect the recorded simulation signals.
@@ -277,18 +279,19 @@ The original 6-bit and 10-bit DAC outputs were compared using 490 matched simula
 
 | Measurement | 8-bit vs 10-bit | 6-bit vs 10-bit |
 |---|---:|---:|
-| RMS output difference | 4.8893 mV | 22.7805 mV |
-| Maximum absolute difference | 9.6774 mV | 48.3871 mV |
+| RMS output difference | 4.8893 mV | 22.780515 mV |
+| Maximum absolute difference | 9.6774 mV | 48.387097 mV |
+| Mean signed error | Not calculated | -8.116242 mV |
 
-For the 6-bit comparison, the mean signed error was -8.116242 mV and the RMS error was 22.780515 mV.
+For the 6-bit comparison, signed error is defined as the 6-bit output minus the 10-bit output. The measured mean signed error was -8.116242 mV and the RMS error was 22.780515 mV.
 
-The recorded CPU sequence contained only 45 unique input codes. These codes were not uniformly distributed across the 10-bit input range. Therefore, this measurement represents the actual recorded program activity, not an exhaustive DAC input sweep.
+The comparison contained 490 matched samples and 45 unique input codes. The error distribution was 148 positive, 336 negative and 6 zero samples. These codes were not uniformly distributed across the 10-bit input range. Therefore, this measurement represents the actual recorded program activity, not an exhaustive DAC input sweep.
 
-The existing 6-bit implementation selects `D[9:4]` and divides the selected code by 63. This is not identical to mathematically scaling the input to the nearest 6-bit code. The difference in scaling also contributes to the measured error.
+The existing 6-bit implementation selects `D[9:4]` and divides the selected code by 63. This differs from mathematically scaling the 10-bit input to a 6-bit code. Consequently, the measured error includes both quantization and scaling effects.
 
 ### 5.2 Quantitative Comparison of Quantization Methods
 
-To investigate truncation and rounding separately, three methods were evaluated against the ideal 10-bit output for every input code from 0 to 1023.
+To investigate quantization and rounding separately, three methods were evaluated against the ideal 10-bit output for every input code from 0 to 1023.
 
 The methods were:
 
@@ -310,7 +313,53 @@ The exhaustive comparison produced the following results.
 | Scaled floor truncation | -26.088170 mV | 30.160896 mV | 52.227343 mV |
 | Scaled rounding | approximately 0 mV | 15.113628 mV | 26.113671 mV |
 
-The scaled floor method produces a negative error because the quantized output is always less than or equal to the ideal output. Its measured mean error is close to the theoretical value of negative half an LSB.
+**Separating quantization and scaling in the existing bit-sliced implementation**
+
+The existing implementation takes `q = floor(D/16)` and converts that code using the 6-bit full-scale denominator of 63. Its error can be separated algebraically into two components by introducing an intermediate voltage:
+
+\[
+V_{intermediate}=3.3\frac{D}{1008}
+\]
+
+The quantization component is:
+
+\[
+E_q=3.3\left(\frac{q}{63}-\frac{D}{1008}\right)
+\]
+
+The scaling component is:
+
+\[
+E_s=3.3\left(\frac{D}{1008}-\frac{D}{1023}\right)
+\]
+
+Therefore:
+
+\[
+E_{total}=E_q+E_s=V_{6bit}-V_{10bit}
+\]
+
+The exhaustive 1024-code analysis produced:
+
+| Error component | Mean signed error | RMS error | Maximum absolute error |
+|---|---:|---:|---:|
+| Quantization component | -24.553571 mV | 28.820682 mV | 49.107143 mV |
+| Scaling component | +24.553571 mV | 28.358950 mV | 49.107143 mV |
+| Combined error | approximately 0 mV | 20.553030 mV | 48.387097 mV |
+
+The intermediate voltage is an algebraic reference used only to separate the two contributions; it is not an additional physical DAC implementation. The negative mean of the quantization component is cancelled by the positive mean of the scaling component. This explains why the combined mean error is approximately zero even though the individual components have substantial non-zero mean errors. Their RMS values do not simply cancel because the two error components are correlated.
+
+For example, at input code 512:
+
+- Ideal 10-bit output: 1.651613 V
+- Existing bit-sliced 6-bit output: 1.676190 V
+- Difference: +24.577573 mV
+
+At this code, the quantization component is zero and the difference is due to scaling.
+
+**Scaled floor truncation and rounding**
+
+The scaled floor method produces a negative error because the quantized output is less than or equal to the ideal output. Its measured mean error is close to negative half an LSB.
 
 Rounding selects the nearest 6-bit output level. Its positive and negative errors are approximately balanced, giving a mean error close to zero.
 
@@ -337,16 +386,23 @@ E_{RMS}=\frac{52.380952}{\sqrt{12}}
 
 The measured RMS error from the exhaustive rounded-DAC simulation was 15.113628 mV. This closely matches the theoretical prediction.
 
-For floor truncation, the error is one-sided. Its idealized RMS prediction is:
+For floor truncation, the error is one-sided. Under an idealized model in which the truncation error is uniformly distributed between zero and one LSB in magnitude, its RMS prediction is:
 
 \[
 E_{RMS}\approx\frac{LSB}{\sqrt{3}}
 =30.242157\text{ mV}
 \]
 
-The measured exhaustive-sweep RMS for scaled floor truncation was 30.160896 mV.
+The theoretical mean signed error under this model is approximately:
 
-The results show why the `LSB/sqrt(12)` formula should not automatically be applied to a truncating DAC. It describes a zero-mean, uniformly distributed quantization error, which is a better model for rounding than for floor truncation.
+\[
+E_{mean}\approx-\frac{LSB}{2}
+=-26.190476\text{ mV}
+\]
+
+The exhaustive scaled-floor simulation measured an RMS error of 30.160896 mV and a mean signed error of -26.088170 mV. These values are close to the idealized predictions, but are not expected to be exactly equal because the actual finite input-code mapping does not produce a perfectly continuous uniform error distribution.
+
+The `LSB/sqrt(12)` formula should therefore not automatically be applied to a truncating DAC. It models a zero-mean, uniformly distributed quantization error and is a better approximation for rounding than for one-sided floor truncation.
 
 ### 5.4 Rounding Simulation
 

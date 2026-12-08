@@ -1,5 +1,6 @@
 import math
 
+
 def read_vcd(filename):
     scopes = []
     ids = {}
@@ -97,23 +98,35 @@ if len(s6) != len(s10):
     raise SystemExit("ERROR: Sample counts differ.")
 
 errors = []
+input_codes = []
 
 for a, b in zip(s6, s10):
     if a[0] != b[0] or a[1] != b[1]:
         raise SystemExit("ERROR: Input sequences do not match.")
 
+    # Signed error = 6-bit output minus 10-bit output.
     errors.append(a[2] - b[2])
+    input_codes.append(a[1])
 
-rms = math.sqrt(sum(e * e for e in errors) / len(errors))
-maximum = max(abs(e) for e in errors)
+mean_error = sum(errors) / len(errors)
+rms_error = math.sqrt(sum(e * e for e in errors) / len(errors))
+maximum_error = max(abs(e) for e in errors)
 
-print("\nActual 6-bit vs 10-bit comparison")
-print("----------------------------------")
-print("Number of samples:", len(errors))
-print("RMS error:", rms, "V")
-print("Maximum absolute error:", maximum, "V")
-print("RMS error:", rms * 1000, "mV")
-print("Maximum error:", maximum * 1000, "mV")
+positive = sum(e > 1e-12 for e in errors)
+negative = sum(e < -1e-12 for e in errors)
+zero = len(errors) - positive - negative
 
-print("\nTheoretical 6-bit LSB/sqrt(12):",
-      (3.3 / 63) / math.sqrt(12), "V")
+print("\nActual 6-bit vs 10-bit SoC comparison")
+print("--------------------------------------")
+print("Number of matched samples:", len(errors))
+print("Unique input codes:", len(set(input_codes)))
+print("Mean signed error:", mean_error * 1000, "mV")
+print("RMS error:", rms_error * 1000, "mV")
+print("Maximum absolute error:", maximum_error * 1000, "mV")
+print("Positive / negative / zero errors:",
+      positive, "/", negative, "/", zero)
+
+print("\nNote:")
+print("These are recorded SoC samples, not a uniform exhaustive")
+print("sweep of all 1024 input codes. Therefore, LSB/sqrt(12)")
+print("is not used as a direct prediction for this dataset.")
