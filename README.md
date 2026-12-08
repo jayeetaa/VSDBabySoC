@@ -187,6 +187,12 @@ cd output/pre_synth_sim
 
 The full SoC pre-synthesis simulation completed successfully on 7 December 2026 using the 10-bit DAC and the `RV_TO_DAC[9:0]` connection. It generated `pre_synth_sim.vcd` in `output/pre_synth_sim/`.
 
+The captured full SoC baseline waveform below shows the required REF, CLK, reset, RV_TO_DAC[9:0] and OUT signals.
+
+![Full SoC pre-synthesis baseline waveform](DAC_Resolution_Study/full_soc_baseline_waveform.png)
+
+The VCD waveform file is also included at `output/pre_synth_sim/pre_synth_sim.vcd` for independent GTKWave inspection.
+
 This verifies the pre-synthesis simulation flow only. Post-synthesis simulation and physical-design verification have not been completed.
 
 ### 4.4 Simulation Waveforms
